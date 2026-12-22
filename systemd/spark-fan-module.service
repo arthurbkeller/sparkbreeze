@@ -1,0 +1,13 @@
+[Unit]
+Description=DGX Spark EC 3.13.7 non-binding fan-policy kernel module
+DefaultDependencies=yes
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 /usr/local/lib/spark-fan/load_driver.py --lease-sec 10
+ExecStop=/sbin/modprobe -r dgx_spark_fan
+
+[Install]
+WantedBy=multi-user.target

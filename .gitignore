@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.ko
+*.ko.zst
+*.mod
+*.mod.c
+*.mod.o
+*.o
+*.symvers
+*.order
+.*.cmd
+.tmp_versions/
+*.tar.gz
+*.log
+.DS_Store

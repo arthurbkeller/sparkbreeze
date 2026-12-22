@@ -1,0 +1,17 @@
+[Unit]
+Description=DGX Spark fan-only EC 3.13.7 gradual 5-step controller (2250/2800/3500/4335/max RPM)
+Requires=spark-fan-module.service
+After=spark-fan-module.service nvidia-persistenced.service
+PartOf=spark-fan-module.service
+
+[Service]
+Type=notify
+RuntimeDirectory=spark-fan
+ExecStart=/usr/bin/python3 /usr/local/lib/spark-fan/spark_fan_daemon.py
+Restart=on-failure
+RestartSec=3
+WatchdogSec=15
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target
