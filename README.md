@@ -17,7 +17,11 @@ On DGX Spark EC `3.13.7`, the factory fan curve keeps dual blowers below ~2,900 
 
 To isolate cooling from engine/model differences, we ran a controlled **3-arm, 60-minute-per-arm A/B benchmark** on the exact same model (`DeepSeek-V4.1-Flash-1214` TP3 on `vLLM 0.35`), deterministic 6-stream workload (`C=6`, `T=0.6`, `max_tokens=768`, 5-second synchronized per-zone telemetry + `nvidia-smi` thermal throttle counters, `89.0 C` SoC / `84 C` GPU safety abort) across **two 1-year-old 24/7 Sparks (Nodes 1 & 2) and one brand-new Spark (Node 3)**:
 
-![Controlled 3-Arm 60-Minute A/B Comparison](docs/assets/ab-3arm-60m-comparison.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ab-3arm-60m-comparison-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/ab-3arm-60m-comparison.png">
+  <img alt="Controlled 3-Arm 60-Minute A/B Comparison" src="docs/assets/ab-3arm-60m-comparison-dark.png">
+</picture>
 
 | Metric (Same Model, Same `C=6` Workload) | Arm 1: Factory Stock (`3.9/3.0 GHz`, Stock EC `3.13.7`) | Arm 2: SparkBreeze Only (`3.9/3.0 GHz`, `v0.5.1`) | **Arm 3: SparkBreeze + Caps (`3.3/2.3 GHz`, `v0.5.1`)** |
 |---|---:|---:|---:|
@@ -44,9 +48,17 @@ To isolate cooling from engine/model differences, we ran a controlled **3-arm, 6
 
 Beyond the controlled 3-arm A/B, we validated the production setup across a **64+ minute continuous multi-stream coding-agent stress test** (`C=2` through full `8/8` saturation, 469 completed LLM turns + 90 live interactive probes, contexts up to 124.6K tokens) and a **19.7-hour continuous per-zone soak** (~3 hours heavy active load, 7,085+ samples/node, **0 EC errors**).
 
-![Before vs After Thermal Comparison](docs/assets/before-after-thermal-comparison.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/before-after-thermal-comparison-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/before-after-thermal-comparison.png">
+  <img alt="Before vs After Thermal Comparison" src="docs/assets/before-after-thermal-comparison-dark.png">
+</picture>
 
-![64-Minute Continuous Multi-Stream TP3 Soak](docs/assets/soak-64m-timeseries.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/soak-64m-timeseries-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/soak-64m-timeseries.png">
+  <img alt="64-Minute Continuous Multi-Stream TP3 Soak" src="docs/assets/soak-64m-timeseries-dark.png">
+</picture>
 
 - **Flat thermal equilibrium:** Over 64+ nonstop minutes across 5 concurrency arms (`C=2`, `C=4`, `C=6`, `C=8`, `C=6 @ T=0.6`), all 3 nodes held **69 to 70 C CPU/SoC** (Nodes 1 & 2; max **72.7 / 72.4 C**) and **60 to 61 C CPU/SoC** (Node 3; max **61.9 C**), with GPUs at **55 to 61 C**, **never once needing Level 4 (100% fan)**.
 - **Zero errors:** **`0` EC errors (`last_error=0`, `restore_error=0`)** across >100,000 combined EC transactions, **`0` KV preemptions**, and `12.5 to 15.0 GiB` RAM continuously free per node.

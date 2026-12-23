@@ -8,7 +8,11 @@ Workload: 3-node Tensor Parallel (`TP3`) serving **`MoonMath-ai/DeepSeek-V4.1-Fl
 
 ## 1. Controlled 3-Arm Same-Model A/B Benchmark (60 Min / Arm, Zero Confounders)
 
-![Controlled 3-Arm 60-Minute A/B Comparison](assets/ab-3arm-60m-comparison.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/ab-3arm-60m-comparison-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/ab-3arm-60m-comparison.png">
+  <img alt="Controlled 3-Arm 60-Minute A/B Comparison" src="assets/ab-3arm-60m-comparison-dark.png">
+</picture>
 
 To isolate SparkBreeze cooling and optional GB10 clock caps from any model or inference-engine change, we ran a single-variable **3-arm, 60-minute-per-arm A/B** on the exact same model (`DeepSeek-V4.1-Flash-1214` TP3 on `spark-ds41f:1221` / vLLM 0.35), deterministic 6-stream synthetic engineering-review workload (`C=6`, `T=0.6`, `max_tokens=768`, shared prefix caching + unique per-turn patches), 5-second synchronized fleet telemetry (all 7 ACPI thermal zones, `nvidia-smi` GPU die/power/clocks + `clocks_event_reasons` throttle flags, NVMe, `mlx5`, fan RPM, driver counters), and a hard safety abort ceiling (`89.0 C` CPU/SoC or `84 C` GPU).
 
@@ -62,7 +66,11 @@ Below, **CPU/SoC** reports `max(thermal_zone0..6)` and **GPU** reports `nvidia-s
 
 ## 3. Pooled Multi-Run Full-Load Baseline & 19.7-Hour Continuous Soak
 
-![Before vs After Thermal Comparison](assets/before-after-thermal-comparison.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/before-after-thermal-comparison-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/before-after-thermal-comparison.png">
+  <img alt="Before vs After Thermal Comparison" src="assets/before-after-thermal-comparison-dark.png">
+</picture>
 
 Aggregated across high-resolution active-load samples spanning multi-width (`C1/C2/C4/C6/C8`) TP3 workloads, comparing our prior continuous setup against `spark-ds41f` 1214 with stock EC `3.13.7` and with SparkBreeze `v0.5.1`:
 
@@ -101,7 +109,11 @@ Collected via `tools/telemetry_logger.py` (`10 s` interval, `7,085+` samples/nod
 
 ## 4. 64-Minute Continuous Multi-Stream Stress Test (`C=2` through `8/8` Saturation)
 
-![64-Minute Continuous Multi-Stream TP3 Soak](assets/soak-64m-timeseries.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/soak-64m-timeseries-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/soak-64m-timeseries.png">
+  <img alt="64-Minute Continuous Multi-Stream TP3 Soak" src="assets/soak-64m-timeseries-dark.png">
+</picture>
 
 Real-world 64-minute nonstop multi-stream coding-agent / PR-review workload spanning 5 sequential concurrency arms alongside a live 30-second interactive user probe (`469` completed LLM turns, `90` interactive probes, per-stream contexts up to **`124,634` tokens**, `22.8%` peak KV pool utilization, `0` preemptions, `12.8 to 15.0 GiB` continuously free RAM per node, `spark-fan.service` + `spark-clock-caps.service`):
 
