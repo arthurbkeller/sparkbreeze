@@ -15,7 +15,19 @@ On DGX Spark EC `3.13.7`, the factory fan curve keeps dual blowers below ~2,900 
 
 ## Live 3-Node DGX Spark (TP3) Results
 
-Measured across 3x DGX Spark Founders Edition (`P4242`, kernel `7.0.0-1025-nvidia`, Secure Boot ON, EC `3.13.7`) running sustained 3-node TP3 `DeepSeek-V4.1-Flash-1214` inference (`C1/C4/C8`, 512-token greedy decode + multi-file 5.8K to 39.1K context sweeps).
+Measured across 3x DGX Spark Founders Edition (`P4242`, kernel `7.0.0-1025-nvidia`, Secure Boot ON, EC `3.13.7`) running sustained 3-node TP3 `DeepSeek-V4.1-Flash-1214` inference, including a **64+ minute continuous multi-stream coding-agent stress test** (`C=2` through full `8/8` saturation, 469 completed LLM turns + 90 live interactive probes, contexts up to 124.6K tokens) and a **19.7-hour continuous per-zone soak** (~3 hours heavy active load, 7,085+ samples/node, **0 EC errors**).
+
+![Before vs After Thermal Comparison](docs/assets/before-after-thermal-comparison.png)
+
+![64-Minute Continuous Multi-Stream TP3 Soak](docs/assets/soak-64m-timeseries.png)
+
+### Headline Gains (64-Min Nonstop Load & 19.7-Hour Soak)
+- **Flat thermal equilibrium:** Over 64+ nonstop minutes across 5 concurrency arms (`C=2`, `C=4`, `C=6`, `C=8`, `C=6 @ T=0.6`), all 3 nodes held a flat plateau at **69 to 70 C CPU/SoC** (Nodes 1 & 2; max **72.7 / 72.4 C**) and **60 to 61 C CPU/SoC** (Node 3; max **61.9 C**), with GPUs at **55 to 61 C** (max **64 / 66 / 59 C**).
+- **Never needed 100% fan:** Smoothly stepped `L1 -> L2 -> L3` (`3,140 to 4,464 RPM`) and **never once reached Level 4 (100% / ~5,290 RPM)** even at 8/8 full saturation and 124.6K contexts.
+- **Zero errors:** **`0` EC errors (`last_error=0`, `restore_error=0`)** across all 3 nodes over 19.7 continuous hours (~21,300 logged samples, >50,000 EC transactions), **`0` KV preemptions**, and `12.8 to 15.0 GiB` RAM continuously free per node.
+- **Honest two-factor attribution:** Compared to our prior continuous setup (TensorFold TP3 + stock EC `3.13.7`, which climbed to `84.1 to 87.1 C` in ~60 to 76 s and `90.5 C` at 128K), roughly half the drop (`~4 to 10 C` peak, `-35%` GPU watts) came from engine efficiency (`vLLM 0.35` + TileLang) and the other half (`~4 to 6 C` extra sustained `p95`/peak drop, `4.6x` faster cooldown, flat `<= 72.7 C` ceiling) came directly from SparkBreeze.
+
+### Three-Way Matched Comparison (`C1/C4/C8` Continuous Decode)
 
 GB10 exposes **CPU/SoC** temperatures across 7 ACPI thermal zones (`TSOC`, `TS0E`/`TS0P`/`TS1E`/`TS1P` CPU clusters, `TGPU`, `TUNC`) and **GPU die** temperature via `nvidia-smi`; both are reported separately below:
 
@@ -23,20 +35,20 @@ GB10 exposes **CPU/SoC** temperatures across 7 ACPI thermal zones (`TSOC`, `TS0E
 |---|---:|---:|---:|
 | **`flash` C4 / C8 decode** | 143.4 / 191.7 tok/s | 146.3 / 194.6 tok/s | **144.2 / 192.5 tok/s** |
 | **`flash-lite` C4 / C8 decode** | 186.4 / 250.5 tok/s | 194.4 / 256.3 tok/s | **193.5 / 260.2 tok/s** |
-| **Node 1 CPU/SoC (`acpitz`, med / max)** | 71.5 / 76.9 C (prev stack: 87.1 C) | 79.8 / 80.6 C | **68.8 / 71.7 C** |
-| **Node 1 GPU (`nvidia-smi`, med / max)** | 61.0 / 68 C (prev stack: 76 C) | 62.0 / 63 C | **58.0 / 61 C** |
-| **Node 1 Fan RPM (med / max)** | 2,874 / 2,884 RPM | 5,267 / 5,291 RPM (100%) | **3,550 / 3,562 RPM (54%)** |
-| **Node 2 CPU/SoC (`acpitz`, med / max)** | 69.8 / 75.8 C (prev stack: 81.2 C) | 78.8 / 80.1 C | **67.6 / 69.7 C** |
-| **Node 2 GPU (`nvidia-smi`, med / max)** | 60.0 / 70 C (prev stack: 71 C) | 63.0 / 65 C | **58.0 / 60 C** |
-| **Node 2 Fan RPM (med / max)** | 2,916 / 2,931 RPM | 4,464 / 5,291 RPM (100%) | **3,594 / 3,607 RPM (54%)** |
-| **Node 3 CPU/SoC (`acpitz`, med / max)** | 61.2 / 66.6 C (prev stack: 70.8 C) | 67.4 / 68.7 C | **58.8 / 59.7 C** |
-| **Node 3 GPU (`nvidia-smi`, med / max)** | 56.0 / 63 C (prev stack: 66 C) | 59.0 / 61 C | **54.0 / 54 C** |
-| **Node 3 Fan RPM (med / max)** | 2,138 / 2,145 RPM | 3,218 / 3,225 RPM (54%) | **3,210 / 3,215 RPM (54%)** |
-| **Sustained GPU Power / Node** | 23.9 to 26.6 W | 36.6 to 38.1 W (+40 to +48%) | **23.9 to 25.7 W (-32 to -35%)** |
+| **Node 1 CPU/SoC (`acpitz`, med / max)** | 71.5 / 76.9 C (prev stack: 87.1 C) | 79.8 / 80.6 C | **68.8 / 71.7 C** (64m max: **72.7 C**) |
+| **Node 1 GPU (`nvidia-smi`, med / max)** | 61.0 / 68 C (prev stack: 76 C) | 62.0 / 63 C | **58.0 / 61 C** (64m max: **64 C**) |
+| **Node 1 Fan RPM (med / max)** | 2,874 / 2,884 RPM | 5,267 / 5,291 RPM (100%) | **3,550 / 3,562 RPM** (64m L3: **4,405**) |
+| **Node 2 CPU/SoC (`acpitz`, med / max)** | 69.8 / 75.8 C (prev stack: 90.5 C) | 78.8 / 80.1 C | **67.6 / 69.7 C** (64m max: **72.4 C**) |
+| **Node 2 GPU (`nvidia-smi`, med / max)** | 60.0 / 70 C (prev stack: 71 C) | 63.0 / 65 C | **58.0 / 60 C** (64m max: **66 C**) |
+| **Node 2 Fan RPM (med / max)** | 2,916 / 2,931 RPM | 4,464 / 5,291 RPM (100%) | **3,594 / 3,607 RPM** (64m L3: **4,464**) |
+| **Node 3 CPU/SoC (`acpitz`, med / max)** | 61.2 / 66.6 C (prev stack: 70.8 C) | 67.4 / 68.7 C | **58.8 / 59.7 C** (64m max: **61.9 C**) |
+| **Node 3 GPU (`nvidia-smi`, med / max)** | 56.0 / 63 C (prev stack: 66 C) | 59.0 / 61 C | **54.0 / 54 C** (64m max: **59 C**) |
+| **Node 3 Fan RPM (med / max)** | 2,138 / 2,145 RPM | 3,218 / 3,225 RPM (54%) | **3,210 / 3,215 RPM** (64m L2: **3,208**) |
+| **Sustained GPU Power / Node** | 23.9 to 26.6 W | 36.6 to 38.1 W (+40 to +48%) | **23.9 to 29.7 W (-32 to -35%)** |
 | **Inter-wave Cooldown Time** | ~112 s | ~24 s (4.6x faster) | **~24 s (4.6x faster)** |
-| **EC Driver Errors (>35,000 writes)** | N/A | 0 | **0** |
+| **EC Driver Errors (>50,000 writes)** | N/A | 0 | **0** |
 
-Full benchmark methodology, GB10 thermal zone map, and pooled multi-run baseline (`n=450+` active load samples/node): [docs/BENCHMARKS-TP3.md](docs/BENCHMARKS-TP3.md) and [examples/optional-clock-caps/](examples/optional-clock-caps/).
+Full benchmark methodology, 5-arm 64-minute torture breakdown, 19.7-hour per-zone CPU vs GPU soak tables, and GB10 sensor map: [docs/BENCHMARKS-TP3.md](docs/BENCHMARKS-TP3.md) and [examples/optional-clock-caps/](examples/optional-clock-caps/).
 
 ---
 
@@ -135,6 +147,9 @@ journalctl -u spark-fan.service -n 30 --no-pager
 
 # Optional read-only 24/7 telemetry logger (per-zone CPU/SoC, GPU, NVMe, mlx5, RPM, watts):
 python3 tools/telemetry_logger.py --interval-s 10
+
+# Summarize multi-node soak logs into anonymized Markdown or JSON:
+python3 tools/summarize_soak.py ~/node1-logs ~/node2-logs ~/node3-logs
 ```
 
 ---

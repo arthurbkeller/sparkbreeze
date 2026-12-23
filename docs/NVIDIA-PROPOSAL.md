@@ -11,7 +11,7 @@ We operate a 3-node DGX Spark cluster running 24/7 distributed (`TP3`) LLM infer
 
 Building on community work (`pandamask2023`, `darshwizard`, `evanwtf` / `evandhoffman` PR #20, `christopherowen`), we packaged and validated **SparkBreeze** (`dgx_spark_fan` v0.5.1), a minimal non-binding `faux_device` DKMS module + systemd daemon that leaves `nvidia-ffa-ec` bound and keeps Secure Boot enabled.
 
-Across all three units under sustained TP3 inference (`DeepSeek-V4.1-Flash-1214`), holding a gentle 54% duty cruise (~3,210 to 3,607 RPM) above 58 C kept SoC temperatures at **58.8 to 68.8 C** (GPUs at **54 to 58 C**) and cut cooldown times **4.6x**, with **0 EC errors** across >35,000 live transactions.
+Across all three units under a **64+ minute nonstop multi-stream TP3 coding-agent stress test** (`C=2` through full `8/8` saturation, `469` LLM turns, contexts up to `124.6K` tokens) and a **19.7-hour continuous soak** (~3 hours heavy active load, `7,085+` samples/node), SparkBreeze's gradual 5-step curve held all three units flat at **60 to 70 C CPU/SoC** (peaks `72.7 / 72.4 / 61.9 C`) and **55 to 61 C GPU** (peaks `64 / 66 / 59 C`), never once required Level 4 (100% fan), cut cooldown times **4.6x**, and logged **`0` EC errors** across >50,000 live transactions.
 
 We would much rather retire our out-of-tree DKMS module in favor of official, supported `nvidia-ffa-ec` controls. Below are two concrete feature requests and one deterministic firmware bug report for the DGX Spark Linux & EC engineering teams.
 

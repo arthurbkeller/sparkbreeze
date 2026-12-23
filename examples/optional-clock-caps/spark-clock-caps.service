@@ -1,0 +1,16 @@
+[Unit]
+Description=DGX Spark Optional Standalone CPU/GPU Efficiency Caps (3.3 GHz CPU / 300-2300 MHz GPU)
+After=local-fs.target nvidia-persistenced.service nv-cpu-governor.service
+Wants=nvidia-persistenced.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=90
+TimeoutStopSec=30
+ExecStart=/usr/local/lib/spark-clock-caps/apply-efficiency-caps.sh
+ExecStop=/usr/local/lib/spark-clock-caps/reset-efficiency-caps.sh
+ExecStopPost=/bin/sh -c '[ "${SERVICE_RESULT:-}" = "success" ] || /usr/local/lib/spark-clock-caps/reset-efficiency-caps.sh'
+
+[Install]
+WantedBy=multi-user.target
