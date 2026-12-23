@@ -4,8 +4,9 @@ SparkBreeze itself (`kernel/dgx_spark_fan.c` and `daemon/spark_fan_daemon.py`) *
 
 This optional standalone example documents the efficiency finding from our 3-node DGX Spark (TP3) sustained LLM benchmarks:
 
-- Under wide-open stock clocks (`3,900 MHz` CPU / `3,003 MHz` GPU ceiling), GB10 naturally boosted to `~2,500 to 2,550 MHz` under sustained TP3 load, adding only **+1.5% to +2.2% C8 decode throughput** (`191.7 -> 194.6 tok/s`) while increasing sustained power **+39% to +48%** (`~26 W -> ~37 W`) and pushing warmer rack units past `80 C` into `5,291 RPM` (100% fan).
-- Pairing `3,300 MHz` perf CPU + `300 to 2,300 MHz` GPU lock with SparkBreeze kept **~99% of uncapped C4/C8 throughput**, cut power **-32% to -35%**, dropped CPU/SoC temperatures **9 to 11 C**, and held a rock-flat **~60 to 70 C CPU / ~55 to 61 C GPU** plateau across 64+ nonstop minutes up to 8/8 full saturation without ever needing Level 4 (100% fan).
+- In a controlled 3-arm same-model 60-minute A/B (`C=6`, `DeepSeek-V4.1-Flash-1214` TP3), wide-open stock clocks (`3,900 MHz` CPU / `3,003 MHz` GPU ceiling) with SparkBreeze delivered `136.9 tok/s` at `118.6 W` fleet GPU power (`39.9 / 40.0 / 38.7 W` med), pushing 1-year-old nodes to `80.8 / 79.4 C` CPU (`5,199 / 5,212 RPM` L4).
+- Adding `3,300 MHz` perf CPU + `300 to 2,300 MHz` GPU caps retained **98.0% of 60-minute throughput** (`134.2 tok/s`) while cutting fleet GPU power **-31.9%** (`80.8 W`, **+43.9% tokens/sec per GPU watt**), dropping CPU/SoC temperatures **-10.7 to -11.1 C** on 1-year-old nodes (`69.7 / 68.7 C` med) and `-6.2 C` on a brand-new unit (`61.4 C` med), dropping GPU die `-5 C`, and lowering fan speed by `~700 to 830 RPM` (`L3` on 1-year-old nodes, `L2 / 3,194 RPM` on brand-new Node 3).
+- **NVML readback settle note:** When applying `nvidia-smi -lgc 300,2300` while an active CUDA/vLLM server holds P0 (`~2,405 to 2,418 MHz`), `nvidia-smi --query-gpu=clocks.gr` can take ~0.5 to 2 seconds to reflect the slewed-down `2,281 MHz` step. If your wrapper validates `clocks.gr <= 2300` immediately after `-lgc`, allow a brief settle loop before failing.
 
 See [docs/BENCHMARKS-TP3.md](../../docs/BENCHMARKS-TP3.md) for the complete dataset and charts.
 

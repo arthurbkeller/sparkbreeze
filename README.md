@@ -13,42 +13,45 @@ On DGX Spark EC `3.13.7`, the factory fan curve keeps dual blowers below ~2,900 
 
 ---
 
-## Live 3-Node DGX Spark (TP3) Results
+## Controlled 3-Arm Same-Model A/B Benchmark (3x DGX Spark TP3, 60 Min / Arm)
 
-Measured across 3x DGX Spark Founders Edition (`P4242`, kernel `7.0.0-1025-nvidia`, Secure Boot ON, EC `3.13.7`) running sustained 3-node TP3 `DeepSeek-V4.1-Flash-1214` inference, including a **64+ minute continuous multi-stream coding-agent stress test** (`C=2` through full `8/8` saturation, 469 completed LLM turns + 90 live interactive probes, contexts up to 124.6K tokens) and a **19.7-hour continuous per-zone soak** (~3 hours heavy active load, 7,085+ samples/node, **0 EC errors**).
+To isolate cooling from engine/model differences, we ran a controlled **3-arm, 60-minute-per-arm A/B benchmark** on the exact same model (`DeepSeek-V4.1-Flash-1214` TP3 on `vLLM 0.35`), deterministic 6-stream workload (`C=6`, `T=0.6`, `max_tokens=768`, 5-second synchronized per-zone telemetry + `nvidia-smi` thermal throttle counters, `89.0 C` SoC / `84 C` GPU safety abort) across **two 1-year-old 24/7 Sparks (Nodes 1 & 2) and one brand-new Spark (Node 3)**:
+
+![Controlled 3-Arm 60-Minute A/B Comparison](docs/assets/ab-3arm-60m-comparison.png)
+
+| Metric (Same Model, Same `C=6` Workload) | Arm 1: Factory Stock (`3.9/3.0 GHz`, Stock EC `3.13.7`) | Arm 2: SparkBreeze Only (`3.9/3.0 GHz`, `v0.5.1`) | **Arm 3: SparkBreeze + Caps (`3.3/2.3 GHz`, `v0.5.1`)** |
+|---|---:|---:|---:|
+| **Duration / Outcome** | **ABORTED at 104.4 s (1.8 min)** | **Full 60.2 min (`644` turns)** | **Full 60.3 min (`632` turns)** |
+| **Decode Throughput (`tok/s` avg)** | 126.9 tok/s (until abort) | **136.9 tok/s** (`494,185` tok) | **134.2 tok/s (98.0%)** (`485,022` tok) |
+| **Fleet GPU Power / Efficiency** | 134.0 W med (104 s ramp) | 118.6 W (`1.15 tok/s/W`) | **80.8 W (-31.9%) (`1.66 tok/s/W`, +43.9%)** |
+| **Node 1 (1 yr) CPU/SoC (med / p95 / max)** | 85.0 / 88.9 / **89.5 C (abort)** | 80.8 / 82.2 / 83.7 C | **69.7 / 70.6 / 72.5 C** |
+| **Node 1 (1 yr) GPU / Power / Fan** | 72 C max / 46.0 W / **stuck 2,844 RPM** | 64 med (69 max) / 39.9 W / 5,199 RPM (L4) | **59 med (64 max) / 27.7 W / 4,369 RPM (L3)** |
+| **Node 2 (1 yr) CPU/SoC (med / p95 / max)** | 82.8 / 86.9 / **89.0 C** | 79.4 / 80.7 / 81.9 C | **68.7 / 69.8 / 71.7 C** |
+| **Node 2 (1 yr) GPU / Power / Fan** | 77 C max / 46.0 W / **stuck 2,890 RPM** | 64 med (71 max) / 40.0 W / 5,212 RPM (L4) | **59 med (65 max) / 27.3 W / 4,411 RPM (L3)** |
+| **Node 3 (new) CPU/SoC (med / p95 / max)** | 70.2 / 73.7 / 74.2 C | 67.6 / 70.8 / 72.0 C | **61.4 / 61.9 / 62.4 C** |
+| **Node 3 (new) GPU / Power / Fan** | 68 C max / 42.0 W / **stuck 2,122 RPM** | 60 med (68 max) / 38.7 W / 3,891 RPM (L3) | **56 med (60 max) / 25.8 W / 3,194 RPM (L2)** |
+| **SW/HW Thermal Throttles / EC Errors** | 0 / 0 (aborted before HW throttle) | **0 / 0** | **0 / 0** |
+
+### Headline Findings
+- **Stock EC `3.13.7` fails uncapped sustained load on 1-year-old units:** In Arm 1, stock EC stayed at 30% duty through `77.7 C` and refused to leave 40% (`2,844 to 2,890 RPM`) all the way through **`89.5 C`**, triggering our safety abort in **104.4 seconds**. Re-enabling SparkBreeze dropped all 3 Sparks from `89.5 C` to `51.8 to 54.9 C` in **49.4 seconds**.
+- **Pure SparkBreeze effect (Arm 1 -> Arm 2, identical uncapped clocks):** Turns a 1.8-minute thermal runaway into a flat, zero-throttle 60-minute soak (`80.8 / 79.4 / 67.6 C` med CPU, `64 / 64 / 60 C` med GPU, `136.9 tok/s`, `0` EC errors).
+- **Optional clock caps + SparkBreeze (Arm 2 -> Arm 3):** Retains **98.0%** of uncapped throughput (`134.2` vs. `136.9 tok/s`) while cutting fleet GPU power **-31.9%** (`+43.9%` tok/s per GPU watt), dropping CPU/SoC another **-10.7 to -11.1 C** on 1-year-old nodes (to `69.7 / 68.7 C` med), dropping GPU die `-5 C`, and lowering fan speed by `~700 to 830 RPM` (`L3` on aged nodes, `L2 / 3,194 RPM` on brand-new Node 3).
+- **1-year-old vs. brand-new hardware baseline:** At identical per-node wattage (`~39 to 40 W` uncapped, `~26 to 28 W` capped), 1-year-old Nodes 1 & 2 ran **11.8 to 13.2 C hotter** uncapped (`7.3 to 8.3 C` capped) than brand-new Node 3, with `TS1P`/`TSOC` showing the largest aging delta. A brand-new Spark can mask stock EC `3.13.7` sluggishness until TIM aging sets in.
+
+---
+
+## Multi-Day Real-World Soak (64-Min Saturation & 19.7-Hour Continuous Log)
+
+Beyond the controlled 3-arm A/B, we validated the production setup across a **64+ minute continuous multi-stream coding-agent stress test** (`C=2` through full `8/8` saturation, 469 completed LLM turns + 90 live interactive probes, contexts up to 124.6K tokens) and a **19.7-hour continuous per-zone soak** (~3 hours heavy active load, 7,085+ samples/node, **0 EC errors**).
 
 ![Before vs After Thermal Comparison](docs/assets/before-after-thermal-comparison.png)
 
 ![64-Minute Continuous Multi-Stream TP3 Soak](docs/assets/soak-64m-timeseries.png)
 
-### Headline Gains (64-Min Nonstop Load & 19.7-Hour Soak)
-- **Flat thermal equilibrium:** Over 64+ nonstop minutes across 5 concurrency arms (`C=2`, `C=4`, `C=6`, `C=8`, `C=6 @ T=0.6`), all 3 nodes held a flat plateau at **69 to 70 C CPU/SoC** (Nodes 1 & 2; max **72.7 / 72.4 C**) and **60 to 61 C CPU/SoC** (Node 3; max **61.9 C**), with GPUs at **55 to 61 C** (max **64 / 66 / 59 C**).
-- **Never needed 100% fan:** Smoothly stepped `L1 -> L2 -> L3` (`3,140 to 4,464 RPM`) and **never once reached Level 4 (100% / ~5,290 RPM)** even at 8/8 full saturation and 124.6K contexts.
-- **Zero errors:** **`0` EC errors (`last_error=0`, `restore_error=0`)** across all 3 nodes over 19.7 continuous hours (~21,300 logged samples, >50,000 EC transactions), **`0` KV preemptions**, and `12.8 to 15.0 GiB` RAM continuously free per node.
-- **Honest two-factor attribution:** Compared to our prior continuous setup (TensorFold TP3 + stock EC `3.13.7`, which climbed to `84.1 to 87.1 C` in ~60 to 76 s and `90.5 C` at 128K), roughly half the drop (`~4 to 10 C` peak, `-35%` GPU watts) came from engine efficiency (`vLLM 0.35` + TileLang) and the other half (`~4 to 6 C` extra sustained `p95`/peak drop, `4.6x` faster cooldown, flat `<= 72.7 C` ceiling) came directly from SparkBreeze.
+- **Flat thermal equilibrium:** Over 64+ nonstop minutes across 5 concurrency arms (`C=2`, `C=4`, `C=6`, `C=8`, `C=6 @ T=0.6`), all 3 nodes held **69 to 70 C CPU/SoC** (Nodes 1 & 2; max **72.7 / 72.4 C**) and **60 to 61 C CPU/SoC** (Node 3; max **61.9 C**), with GPUs at **55 to 61 C**, **never once needing Level 4 (100% fan)**.
+- **Zero errors:** **`0` EC errors (`last_error=0`, `restore_error=0`)** across >100,000 combined EC transactions, **`0` KV preemptions**, and `12.5 to 15.0 GiB` RAM continuously free per node.
 
-### Three-Way Matched Comparison (`C1/C4/C8` Continuous Decode)
-
-GB10 exposes **CPU/SoC** temperatures across 7 ACPI thermal zones (`TSOC`, `TS0E`/`TS0P`/`TS1E`/`TS1P` CPU clusters, `TGPU`, `TUNC`) and **GPU die** temperature via `nvidia-smi`; both are reported separately below:
-
-| Metric (3-Spark TP3 Load) | Stock EC 3.13.7 (`3,300/2,300` caps) | Uncapped (`3,900/3,003`) + SparkBreeze | **Capped (`3,300/2,300`) + SparkBreeze** |
-|---|---:|---:|---:|
-| **`flash` C4 / C8 decode** | 143.4 / 191.7 tok/s | 146.3 / 194.6 tok/s | **144.2 / 192.5 tok/s** |
-| **`flash-lite` C4 / C8 decode** | 186.4 / 250.5 tok/s | 194.4 / 256.3 tok/s | **193.5 / 260.2 tok/s** |
-| **Node 1 CPU/SoC (`acpitz`, med / max)** | 71.5 / 76.9 C (prev stack: 87.1 C) | 79.8 / 80.6 C | **68.8 / 71.7 C** (64m max: **72.7 C**) |
-| **Node 1 GPU (`nvidia-smi`, med / max)** | 61.0 / 68 C (prev stack: 76 C) | 62.0 / 63 C | **58.0 / 61 C** (64m max: **64 C**) |
-| **Node 1 Fan RPM (med / max)** | 2,874 / 2,884 RPM | 5,267 / 5,291 RPM (100%) | **3,550 / 3,562 RPM** (64m L3: **4,405**) |
-| **Node 2 CPU/SoC (`acpitz`, med / max)** | 69.8 / 75.8 C (prev stack: 90.5 C) | 78.8 / 80.1 C | **67.6 / 69.7 C** (64m max: **72.4 C**) |
-| **Node 2 GPU (`nvidia-smi`, med / max)** | 60.0 / 70 C (prev stack: 71 C) | 63.0 / 65 C | **58.0 / 60 C** (64m max: **66 C**) |
-| **Node 2 Fan RPM (med / max)** | 2,916 / 2,931 RPM | 4,464 / 5,291 RPM (100%) | **3,594 / 3,607 RPM** (64m L3: **4,464**) |
-| **Node 3 CPU/SoC (`acpitz`, med / max)** | 61.2 / 66.6 C (prev stack: 70.8 C) | 67.4 / 68.7 C | **58.8 / 59.7 C** (64m max: **61.9 C**) |
-| **Node 3 GPU (`nvidia-smi`, med / max)** | 56.0 / 63 C (prev stack: 66 C) | 59.0 / 61 C | **54.0 / 54 C** (64m max: **59 C**) |
-| **Node 3 Fan RPM (med / max)** | 2,138 / 2,145 RPM | 3,218 / 3,225 RPM (54%) | **3,210 / 3,215 RPM** (64m L2: **3,208**) |
-| **Sustained GPU Power / Node** | 23.9 to 26.6 W | 36.6 to 38.1 W (+40 to +48%) | **23.9 to 29.7 W (-32 to -35%)** |
-| **Inter-wave Cooldown Time** | ~112 s | ~24 s (4.6x faster) | **~24 s (4.6x faster)** |
-| **EC Driver Errors (>50,000 writes)** | N/A | 0 | **0** |
-
-Full benchmark methodology, 5-arm 64-minute torture breakdown, 19.7-hour per-zone CPU vs GPU soak tables, and GB10 sensor map: [docs/BENCHMARKS-TP3.md](docs/BENCHMARKS-TP3.md) and [examples/optional-clock-caps/](examples/optional-clock-caps/).
+Full 3-arm A/B dataset, per-zone CPU cluster vs. GPU breakdown, 64-minute torture tables, and GB10 sensor map: [docs/BENCHMARKS-TP3.md](docs/BENCHMARKS-TP3.md) and [examples/optional-clock-caps/](examples/optional-clock-caps/).
 
 ---
 
