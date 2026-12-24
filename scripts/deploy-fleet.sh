@@ -10,7 +10,7 @@ set -euo pipefail
 #
 # Optional: pass SSH jump/config aliases defined in ~/.ssh/config directly as targets.
 
-VER="0.5.1"
+VER="1.0.0"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 TARBALL="${ROOT_DIR}/sparkbreeze-v${VER}.tar.gz"

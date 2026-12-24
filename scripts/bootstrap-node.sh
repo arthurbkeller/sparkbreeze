@@ -5,7 +5,7 @@ set -euo pipefail
 #   - Validates running kernel headers, MOK keypair consistency, and package files BEFORE
 #     stopping any running service.
 #   - Auto-installs dkms if absent.
-#   - Builds, signs, and verifies dgx-spark-fan/0.5.1 via DKMS BEFORE reboot.
+#   - Builds, signs, and verifies dgx-spark-fan/1.0.0 via DKMS BEFORE reboot.
 #   - Installs daemon, loader, and systemd units.
 #   - If MOK is already enrolled: activates services immediately and verifies active units
 #     plus a healthy /run/spark-fan/status.json.
@@ -32,7 +32,7 @@ touch "${LOG_FILE}" && chmod 0644 "${LOG_FILE}"
 exec > >(tee -a "${LOG_FILE}") 2>&1
 
 PKG="dgx-spark-fan"
-VER="0.5.1"
+VER="1.0.0"
 KVER="$(uname -r)"
 SRC_DIR="/usr/src/${PKG}-${VER}"
 LIB_DIR="/usr/local/lib/spark-fan"

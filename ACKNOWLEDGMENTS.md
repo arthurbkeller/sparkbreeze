@@ -26,7 +26,7 @@ SparkBreeze is built directly on the reverse engineering, kernel drivers, firmwa
 ## What SparkBreeze Contributes Back
 
 Building on the foundations above, SparkBreeze contributes:
-- A hardened `v0.5.1` non-binding `dgx_spark_fan` port for kernel `7.0.0-1025+` (fixing unload ordering vs `faux_device` workqueue logging and enforcing strict active-mode tach verification).
+- A hardened `v1.0.0` non-binding `dgx_spark_fan` port for kernel `7.0.0-1025+` (fixing unload ordering vs `faux_device` workqueue logging and enforcing strict active-mode tach verification).
 - A strictly fan-only, `sd_notify`-watchdogged Python daemon with atomic `0644` telemetry, NVMe + ConnectX (`mlx5`) secondary escalation, fault-preserves-full-speed behavior, and static AST tests proving zero clock or ACPI cooling writes.
 - An idempotent one-shot DKMS + local MOK signing bootstrap script (`--no-reboot` supported) and multi-node SHA-256 fleet staging.
 - Instrumented live proof of autonomous ~3 to 6 s hardware fail-safe recovery on EC `3.13.7` + SoC `2.158.15` under total host silence.

@@ -729,4 +729,4 @@ module_exit(tb_exit);
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("DGX Spark Fan Control Suite contributors / SparkBreeze");
 MODULE_DESCRIPTION("DGX Spark EC 3.13.7 non-binding leased fan-policy controller");
-MODULE_VERSION("0.5.1");
+MODULE_VERSION("1.0.0");

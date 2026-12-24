@@ -17,7 +17,7 @@ On DGX Spark EC `3.13.7`, the factory fan curve keeps dual blowers below ~2,900 
 
 ## Controlled 3-Arm Same-Model A/B Benchmark (3x DGX Spark TP3, 60 Min / Arm)
 
-To isolate cooling from engine/model differences, we ran a controlled **3-arm, 60-minute-per-arm A/B benchmark** on the exact same model (`DeepSeek-V4.1-Flash-1214` TP3 on `vLLM 0.35`), deterministic 6-stream workload (`C=6`, `T=0.6`, `max_tokens=768`, 5-second synchronized per-zone telemetry + `nvidia-smi` thermal throttle counters, `89.0 C` SoC / `84 C` GPU safety abort) across **two 1-year-old 24/7 Sparks (Nodes 1 & 2) and one brand-new Spark (Node 3)**:
+To isolate cooling from engine/model differences, we ran a controlled **3-arm, 60-minute-per-arm A/B benchmark** on the exact same model (`DeepSeek-V4.1-Flash-1214` TP3 on `vLLM 0.35`), deterministic 6-stream workload (`C=6`, `T=0.6`, `max_tokens=768`, 5-second synchronized per-zone telemetry + `nvidia-smi` thermal throttle counters, `89.0 C` SoC / `84 C` GPU safety cutoff) across **two 1-year-old 24/7 Sparks (Nodes 1 & 2) and one brand-new Spark (Node 3)**:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ab-3arm-60m-comparison-dark.png">
@@ -25,9 +25,9 @@ To isolate cooling from engine/model differences, we ran a controlled **3-arm, 6
   <img alt="Controlled 3-Arm 60-Minute A/B Comparison" src="docs/assets/ab-3arm-60m-comparison-dark.png">
 </picture>
 
-| Metric (Same Model, Same `C=6` Workload) | Arm 1: Factory Stock (`3.9/3.0 GHz`, Stock EC `3.13.7`) | Arm 2: SparkBreeze Only (`3.9/3.0 GHz`, `v0.5.1`) | **Arm 3: SparkBreeze + Caps (`3.3/2.3 GHz`, `v0.5.1`)** |
+| Metric (Same Model, Same `C=6` Workload) | Arm 1: Factory Stock (`3.9/3.0 GHz`, Stock EC `3.13.7`) | Arm 2: SparkBreeze Only (`3.9/3.0 GHz`, `v1.0.0`) | **Arm 3: SparkBreeze + Caps (`3.3/2.3 GHz`, `v1.0.0`)** |
 |---|---:|---:|---:|
-| **Duration / Outcome** | **ABORTED at 104.4 s (1.8 min)** | **Full 60.2 min (`644` turns)** | **Full 60.3 min (`632` turns)** |
+| **Duration / Outcome** | **Stopped at 104.4 s (`89.5 C` cutoff)** | **Full 60.2 min (`644` turns)** | **Full 60.3 min (`632` turns)** |
 | **Decode Throughput (`tok/s` avg)** | 126.9 tok/s (until abort) | **136.9 tok/s** (`494,185` tok) | **134.2 tok/s (98.0%)** (`485,022` tok) |
 | **Fleet GPU Power / Efficiency** | 134.0 W med (104 s ramp) | 118.6 W (`1.15 tok/s/W`) | **80.8 W (-31.9%) (`1.66 tok/s/W`, +43.9%)** |
 | **Node 1 (1 yr) CPU/SoC (med / p95 / max)** | 85.0 / 88.9 / **89.5 C (abort)** | 80.8 / 82.2 / 83.7 C | **69.7 / 70.6 / 72.5 C** |
@@ -121,7 +121,7 @@ sudo ./scripts/bootstrap-node.sh
 What `bootstrap-node.sh` does:
 1. Verifies kernel headers, package integrity, and installs `dkms` if missing.
 2. Generates a local RSA-2048 MOK keypair under `/var/lib/sparkbreeze/mok/` (or reuses an existing verified pair) and configures DKMS auto-signing in `/etc/dkms/framework.conf.d/sparkbreeze-sign.conf`.
-3. Builds, signs, installs, and verifies `dgx-spark-fan/0.5.1` via DKMS.
+3. Builds, signs, installs, and verifies `dgx-spark-fan/1.0.0` via DKMS.
 4. Installs `load_driver.py`, `spark_fan_daemon.py`, and both `systemd` units.
 5. If the MOK is already enrolled in UEFI, starts both services immediately and verifies `/run/spark-fan/status.json`. Otherwise, queues the exact MOK fingerprint via `mokutil --import` (60 s timeout) and arms both services to auto-start after enrollment.
 
@@ -160,6 +160,12 @@ python3 tools/summarize_soak.py ~/node1-logs ~/node2-logs ~/node3-logs
 ## Note to NVIDIA's DGX Spark Team
 
 We built SparkBreeze because 24/7 cluster operators needed predictable cooling on current firmware without disabling Secure Boot, and we would happily retire this out-of-tree module once official support exists. Our concrete feature proposal (selectable fan profiles / bounded `hwmon` thermal floor in `nvidia-ffa-ec`) and the 3/3 Shim MokManager warm-reboot EC latch bug report are documented in [docs/NVIDIA-PROPOSAL.md](docs/NVIDIA-PROPOSAL.md).
+
+---
+
+## Published As-Is
+
+SparkBreeze is shared as-is as a working reference for the NVIDIA DGX Spark community. Forks and independent improvements are encouraged, and this repository is not actively monitored for hardware troubleshooting, support requests, or pull requests.
 
 ---
 

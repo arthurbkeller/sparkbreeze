@@ -21,8 +21,8 @@ To isolate SparkBreeze cooling and optional GB10 clock caps from any model or in
 | Arm | Clocks (CPU / GPU) | Fan Control | Outcome / Runtime | Completed Turns | Gen Tokens (`tok/s` avg) | Fleet GPU Power (med) | Tokens / GPU-W | SW/HW Throttle | EC Errors |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
 | **Arm 1: Factory Stock** | Uncapped (`3,900/3,003`) | Stock EC `3.13.7` | **ABORTED at 104.4 s** (`89.5 C`) | 14 | 13,323 (126.9) | 134.0 W | 0.95 | 0* | 0 |
-| **Arm 2: SparkBreeze Only** | Uncapped (`3,900/3,003`) | SparkBreeze `v0.5.1` | **PASS (60.2 min)** | 644 | 494,185 (**136.9**) | 118.6 W | 1.15 | **0** | **0** |
-| **Arm 3: SparkBreeze + Caps** | Capped (`3,300/2,300`) | SparkBreeze `v0.5.1` | **PASS (60.3 min)** | 632 | 485,022 (**134.2**, 98.0%) | **80.8 W (-31.9%)** | **1.66 (+43.9%)** | **0** | **0** |
+| **Arm 2: SparkBreeze Only** | Uncapped (`3,900/3,003`) | SparkBreeze `v1.0.0` | **PASS (60.2 min)** | 644 | 494,185 (**136.9**) | 118.6 W | 1.15 | **0** | **0** |
+| **Arm 3: SparkBreeze + Caps** | Capped (`3,300/2,300`) | SparkBreeze `v1.0.0` | **PASS (60.3 min)** | 632 | 485,022 (**134.2**, 98.0%) | **80.8 W (-31.9%)** | **1.66 (+43.9%)** | **0** | **0** |
 
 *\*Arm 1 triggered our external `89.0 C` software safety abort at `104.4 s` (`89.5 C` on Node 1, `89.0 C` on Node 2) before reaching GB10's hardware thermal shutdown/throttle ceiling. Turning SparkBreeze ON after the Arm 1 abort cooled all 3 nodes from `89.5 C` down to `51.8 to 54.9 C` in **49.4 seconds**.*
 
@@ -72,7 +72,7 @@ Below, **CPU/SoC** reports `max(thermal_zone0..6)` and **GPU** reports `nvidia-s
   <img alt="Before vs After Thermal Comparison" src="assets/before-after-thermal-comparison-dark.png">
 </picture>
 
-Aggregated across high-resolution active-load samples spanning multi-width (`C1/C2/C4/C6/C8`) TP3 workloads, comparing our prior continuous setup against `spark-ds41f` 1214 with stock EC `3.13.7` and with SparkBreeze `v0.5.1`:
+Aggregated across high-resolution active-load samples spanning multi-width (`C1/C2/C4/C6/C8`) TP3 workloads, comparing our prior continuous setup against `spark-ds41f` 1214 with stock EC `3.13.7` and with SparkBreeze `v1.0.0`:
 
 | Regime | Node | Active Load | CPU/SoC (`acpitz`) med / p95 / max | GPU (`nvidia-smi`) med / p95 / max | Fan RPM med / max |
 |---|---|---:|---:|---:|---:|
@@ -82,7 +82,7 @@ Aggregated across high-resolution active-load samples spanning multi-width (`C1/
 | **`spark-ds41f` 1214 + Stock EC `3.13.7`** (capped `3,300/2,300`) | Node 1 | 445 samples | 71.5 / 76.7 / 76.9 C | 61.0 / 65 / 68 C | 2,874 / 2,884 |
 | | Node 2 | 449 samples | 69.8 / 74.8 / 75.8 C | 60.0 / 65 / 70 C | 2,916 / 2,931 |
 | | Node 3 | 454 samples | 61.2 / 65.7 / 66.6 C | 56.0 / 59 / 63 C | 2,138 / 2,145 |
-| **`spark-ds41f` 1214 + SparkBreeze `v0.5.1`** (19.7 h soak, ~179 min heavy load, `3,300/2,300`) | Node 1 | 1,072 samples | **69.0 / 70.9 / 73.5 C** (64m: 72.7 C) | **58.0 / 61 / 66 C** | **4,402 / 5,258‡** |
+| **`spark-ds41f` 1214 + SparkBreeze `v1.0.0`** (19.7 h soak, ~179 min heavy load, `3,300/2,300`) | Node 1 | 1,072 samples | **69.0 / 70.9 / 73.5 C** (64m: 72.7 C) | **58.0 / 61 / 66 C** | **4,402 / 5,258‡** |
 | | Node 2 | 1,073 samples | **67.9 / 70.9 / 72.5 C** (64m: 72.4 C) | **58.0 / 62 / 66 C** | **4,441 / 4,460** |
 | | Node 3 | 1,073 samples | **60.6 / 60.9 / 61.9 C** (TSOC: 63.2 C) | **55.0 / 56 / 59 C** | **3,206 / 3,217** |
 
@@ -103,7 +103,7 @@ Collected via `tools/telemetry_logger.py` (`10 s` interval, `7,085+` samples/nod
 ### Honest Two-Factor Attribution
 
 - **Engine efficiency (`TensorFold -> vLLM 0.35 + TileLang`):** Contributed roughly half the overall drop (`~4 to 10 C` off peaks, lowering sustained GPU draw from ~41 W down to ~26 W while increasing multi-stream throughput).
-- **SparkBreeze `v0.5.1` cooling (`Stock EC 3.13.7 -> 5-step gradual curve`):** Contributed the other half (`~4 to 6 C` extra drop on sustained `p95` and peaks on identical `1214` workloads, `4.6x` faster cooldowns, and clamping all 3 nodes to a dead-flat `<= 72.7 C` ceiling across 64+ nonstop minutes up to 8/8 full saturation).
+- **SparkBreeze `v1.0.0` cooling (`Stock EC 3.13.7 -> 5-step gradual curve`):** Contributed the other half (`~4 to 6 C` extra drop on sustained `p95` and peaks on identical `1214` workloads, `4.6x` faster cooldowns, and clamping all 3 nodes to a dead-flat `<= 72.7 C` ceiling across 64+ nonstop minutes up to 8/8 full saturation).
 
 ---
 
